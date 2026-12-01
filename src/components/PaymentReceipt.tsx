@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Measurement } from '@/lib/types';
 import { getInvoiceStatus, formatDueDate } from '@/lib/utils';
 import { MONTHS } from '@/lib/constants';
@@ -11,6 +13,16 @@ interface Props {
 }
 
 export default function PaymentReceipt({ measurement, aptName, onClose }: Props) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    document.body.classList.add('receipt-open-print');
+    return () => {
+      document.body.classList.remove('receipt-open-print');
+    };
+  }, []);
+
   const status = getInvoiceStatus(measurement);
   const isPaid = measurement.paid;
   const paidAtDate = measurement.paidAt ? new Date(measurement.paidAt) : null;
@@ -23,7 +35,9 @@ export default function PaymentReceipt({ measurement, aptName, onClose }: Props)
   const consumption = measurement.consumption;
   const cost = measurement.cost;
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <>
       <div className="receipt-overlay no-print" onClick={onClose} />
       <div className="receipt-modal">
@@ -154,7 +168,8 @@ export default function PaymentReceipt({ measurement, aptName, onClose }: Props)
           </button>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 
